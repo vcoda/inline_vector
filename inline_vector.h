@@ -137,13 +137,11 @@ inline void inline_vector<T, _N, _Alloc>::emplace_back(Ts&&... __args) {
 
 template <class T, size_t _N, class _Alloc>
 inline void inline_vector<T, _N, _Alloc>::_spill_to_heap() {
-  constexpr size_t __size_bytes = _capacity() * sizeof(T);
-  alignas(T) char __tmp[__size_bytes];
-  memcpy(__tmp, _buf, __size_bytes);
-  new(_buf) std::vector<T>();
-  _vec.reserve(_capacity() << 1);
+  std::vector<T> v;
+  v.reserve(_capacity() << 1);
   for (size_t __i = 0; __i < _capacity(); ++__i) {
-    T *__x = reinterpret_cast<T *>(__tmp + __i * sizeof(T));
-    _vec.emplace_back(std::move(*__x));
+    T *__x = reinterpret_cast<T *>(_buf + __i * sizeof(T));
+    v.emplace_back(std::move(*__x));
   }
+  new(_buf) std::vector<T, _Alloc>(std::move(v));
 }
